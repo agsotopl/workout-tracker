@@ -1,0 +1,22 @@
+# Runtime data (personal) - never commit
+data/*.db
+data/*.db-journal
+data/*.db-wal
+data/*.db-shm
+data/backups/
+*.sqlite
+*.sqlite3
+*.db
+
+# Secrets
+.streamlit/secrets.toml
+.env
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Test output
+tests/artifacts/

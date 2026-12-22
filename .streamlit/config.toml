@@ -1,0 +1,12 @@
+[browser]
+gatherUsageStats = false
+
+[server]
+maxUploadSize = 50
+runOnSave = false
+
+[client]
+toolbarMode = "minimal"
+
+[theme]
+primaryColor = "#2a78d6"

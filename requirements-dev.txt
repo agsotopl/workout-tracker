@@ -1,0 +1,4 @@
+-r requirements.txt
+pytest>=8.0
+# Browser tests (tests/test_browser.py) drive the installed Google Chrome; they are skipped without it.
+playwright>=1.45
