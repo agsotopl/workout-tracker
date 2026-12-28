@@ -22,7 +22,7 @@ import sys
 from utils import auth
 from utils import database as db
 
-ADMIN_USERNAME, ADMIN_DISPLAY_NAME = "andressoto", "Andres"
+ADMIN_USERNAME, ADMIN_DISPLAY_NAME = auth.DEFAULT_ADMIN
 
 
 def ask_password() -> str:

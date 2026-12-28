@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import html
 import json
+import os
 import re
 from contextlib import contextmanager
 from typing import Iterator, Optional
@@ -123,10 +124,31 @@ def _cookie_token() -> Optional[str]:
     return value if isinstance(value, str) and value else None
 
 
+def auth_disabled() -> bool:
+    """True when TRACKER_AUTH (environment, else Streamlit secrets) is off/false/0/no/disabled. Sign-in is on
+    unless this is set explicitly."""
+    value = os.environ.get("TRACKER_AUTH")
+    if value is None:
+        try:
+            value = st.secrets.get("TRACKER_AUTH")
+        except Exception:  # no secrets file
+            value = None
+    return str(value or "").strip().lower() in ("off", "false", "0", "no", "disabled")
+
+
 def current_user() -> Optional[dict]:
     """The signed-in user, validated against the database on every run (expired or revoked sessions end
-    immediately). An active workout or other state left by a different account is dropped."""
+    immediately). An active workout or other state left by a different account is dropped. With sign-in
+    turned off (TRACKER_AUTH=off), everyone is the administrator."""
     state = st.session_state
+    if auth_disabled():
+        held = state.get(AUTH_KEY)
+        if not (held and held.get("open_access")):
+            with db.connect() as conn:
+                user = auth.open_access_admin(conn)
+            _reset_state()
+            state[AUTH_KEY] = {**user, "token": None, "open_access": True}
+        return state[AUTH_KEY]
     held = state.get(AUTH_KEY)
     token = held["token"] if held else (None if state.get("_signed_out") else _cookie_token())
     if not token:
@@ -183,6 +205,14 @@ def sign_out() -> None:
     _reset_state()
     st.session_state["_signed_out"] = True
     st.session_state["_cookie"] = ("", "; Max-Age=0")
+
+
+def open_access_warning() -> None:
+    """Shown while sign-in is off, so it's never forgotten."""
+    if auth_disabled():
+        st.warning("Sign-in is off (TRACKER_AUTH = \"off\"): anyone who can open this app has full administrator "
+                   "access, including the AI planner and User Management. Remove that setting to turn sign-in "
+                   "back on.", icon=":material/lock_open:")
 
 
 def safe(text) -> str:

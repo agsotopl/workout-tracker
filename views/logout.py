@@ -5,10 +5,13 @@ import sqlite3
 import streamlit as st
 
 from utils import editor
-from utils.ui import EDITOR_KEY, close_editor, connect, safe, setup_page, sign_out, workout_active
+from utils.ui import EDITOR_KEY, auth_disabled, close_editor, connect, safe, setup_page, sign_out, workout_active
 
 user = setup_page()
 st.title("Sign out")
+if auth_disabled():
+    st.info("Sign-in is turned off (TRACKER_AUTH = \"off\"), so there is nothing to sign out of.")
+    st.stop()
 
 
 def leave(action: str) -> None:

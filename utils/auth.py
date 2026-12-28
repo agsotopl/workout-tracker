@@ -16,6 +16,8 @@ Security decisions (see README "Accounts and security"):
   it takes over the data recorded before accounts existed, or updates the existing administrator. App launches
   never touch credentials.
 * Disabled accounts can't sign in and their sessions end; their records are kept.
+* ``TRACKER_AUTH=off`` (environment or Streamlit secrets) turns sign-in off: everyone who opens the app is the
+  administrator (``open_access_admin``). For a private, single-person setup only - see README.
 
 Times here are UTC ISO strings so expiry comparisons are exact. All SQL is parameterized.
 """
@@ -42,6 +44,7 @@ MAX_FAILURES_PER_IP = 20
 USERNAME_RE = re.compile(r"^[A-Za-z0-9_.-]{3,32}$")
 PASSWORD_LENGTH = (10, 128)
 GENERIC_FAILURE = "Invalid username or password."
+DEFAULT_ADMIN = ("andressoto", "Andres")  # username and display name init-admin uses unless told otherwise
 _dummy_hash: Optional[str] = None
 
 
@@ -232,6 +235,18 @@ def init_admin(conn, username: str, display_name: str, password: str) -> tuple[i
                      (username, display_name, password_hash, db.now_iso(), target))
         conn.execute("DELETE FROM auth_sessions WHERE user_id = ?", (target,))
     return target, action
+
+
+def open_access_admin(conn) -> dict:
+    """The administrator everyone is signed in as while sign-in is off (TRACKER_AUTH=off). Reuses the existing
+    administrator, password untouched. A database without one (e.g. a fresh deployment) gets one, taking over
+    data recorded before accounts if there is any, with a random password nobody knows - so turning sign-in
+    back on never leaves a guessable account (set a real one with manage.py reset-password)."""
+    row = conn.execute("SELECT * FROM users WHERE is_admin = 1 AND status = 'active'").fetchone()
+    if row:
+        return public_user(row)
+    user_id, _ = init_admin(conn, *DEFAULT_ADMIN, secrets.token_urlsafe(32))
+    return get_user(conn, user_id)
 
 
 def set_password(conn, user_id: int, password: str) -> None:

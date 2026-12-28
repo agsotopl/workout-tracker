@@ -8,7 +8,8 @@ import streamlit as st
 
 from utils import database as db
 from utils.planner import config as planner_config
-from utils.ui import EDITOR_KEY, connect, current_user, fmt_num, safe, setup_page, show_flash, workout_active
+from utils.ui import (EDITOR_KEY, auth_disabled, connect, current_user, fmt_num, open_access_warning, safe, setup_page,
+                      show_flash, workout_active)
 
 st.set_page_config(page_title="Hypertrophy Tracker", page_icon="🏋️", layout="centered")
 
@@ -26,6 +27,7 @@ def home() -> None:
     user = setup_page()
     st.title("Hypertrophy Tracker")
     st.caption(f"Hi, {safe(user['display_name'])}.")
+    open_access_warning()
     show_flash()
     today = db.today_local()
     with connect() as conn:
@@ -104,4 +106,6 @@ else:
         planner_access = planner_config.has_access(conn)
     main = main_pages[:2] + ([planner_page] if planner_access else []) + main_pages[2:]
     mine = ([users_page, ai_settings_page] if user["is_admin"] else []) + account_pages
+    if auth_disabled():  # nothing to sign out of
+        mine = [p for p in mine if p is not account_pages[1]]
     st.navigation({"": main, user["display_name"]: mine}, position="top").run()

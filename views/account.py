@@ -3,10 +3,11 @@ import streamlit as st
 
 from utils import auth
 from utils import database as db
-from utils.ui import AUTH_KEY, connect, flash, safe, setup_page, show_flash
+from utils.ui import AUTH_KEY, connect, flash, open_access_warning, safe, setup_page, show_flash
 
 user = setup_page()
 st.title("Account")
+open_access_warning()
 show_flash()
 st.markdown(f"Signed in as **{safe(user['display_name'])}** (`{safe(user['username'])}`)"
             + (" · administrator" if user["is_admin"] else ""))

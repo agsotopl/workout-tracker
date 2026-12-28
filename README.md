@@ -55,6 +55,7 @@ Each test uses a temporary database. The suite covers initialization, seeding, t
 | Setting | How |
 |---|---|
 | Database path | Environment variable `WORKOUT_DB_PATH` (default `data/workouts.db`) |
+| Sign-in on/off | `TRACKER_AUTH` (environment or `.streamlit/secrets.toml`). Sign-in is **on** unless it is set to `off`; see [Turning sign-in off](#turning-sign-in-off). |
 | Session lifetime | `TRACKER_SESSION_DAYS` (default 14): signed-in sessions end after this many days |
 | Idle sign-out | `TRACKER_SESSION_IDLE_DAYS` (default 7): sessions not used for this long end |
 | AI planner key | `ANTHROPIC_API_KEY` (environment or `.streamlit/secrets.toml`). Optional: without it the planner is off. Never stored in the database or shown in the app. |
@@ -282,6 +283,16 @@ On **Settings**:
 - **Authorization lives in the data layer.** Each database connection acts for the signed-in user. Every query on routines, workouts, sets, activities, paused workouts, bodyweight, equipment settings and preferences filters by that user, and touching another account's record raises `PermissionError`. Pages never filter on their own. Only administrators can create, rename, archive or delete catalog exercises.
 - **Active workouts never leak between accounts.** The in-memory workout is tied to its owner. Signing out clears the whole browser session, and if a workout is in progress you're asked to finish, pause & save, discard, or cancel first. A different account signing in on the same browser starts empty.
 - **Queries:** all SQL is parameterized. Every page runs the same sign-in check, and visitors who aren't signed in only ever see the sign-in screen.
+
+### Turning sign-in off
+
+`TRACKER_AUTH = "off"` (environment, or Streamlit secrets, e.g. in Streamlit Community Cloud → App settings → Secrets) skips sign-in entirely: everyone who opens the app *is the administrator*.
+
+- **Your account:** the existing administrator is reused, and its password isn't changed. It works again as soon as sign-in is back on.
+- **Empty database:** on a database with no administrator, such as a fresh Community Cloud deployment, one is created (`andressoto` / Andres) with a random password nobody knows. Turning sign-in back on therefore never leaves an account anyone can sign into until you set a password with `manage.py reset-password`.
+- **Reminders:** Home and Account show a warning the whole time, and Sign out is hidden.
+
+**Only use this where you alone can reach the app.** Anyone with the link can read and change everything, manage accounts, and use the AI planner on your Anthropic key; the daily limit still caps the requests. On Streamlit Community Cloud, check who can view the app in its sharing settings. Delete the setting to turn sign-in back on.
 
 ### Your existing data
 
